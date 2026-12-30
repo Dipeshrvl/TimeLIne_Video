@@ -3,6 +3,7 @@ import os
 import pathlib
 import shutil
 import subprocess
+import sys
 import threading
 import time
 import uuid
@@ -16,7 +17,7 @@ import music as music_gen
 import renderer
 
 BASE_DIR = pathlib.Path(__file__).resolve().parent
-PYTHON_BIN = str(BASE_DIR / ".venv" / "bin" / "python")
+PYTHON_BIN = sys.executable
 TILE_CACHE_DIR = BASE_DIR / "tile_cache"
 JOBS_DIR = BASE_DIR / "jobs"
 STATIC_DIR = BASE_DIR / "static"
