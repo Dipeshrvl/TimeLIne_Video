@@ -1214,17 +1214,25 @@ def main():
 			"-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", crf,
 			"-preset", preset, "-threads", str(args.workers),
 		]
+		if args.workers <= 1:
+			cmd += ["-x264-params", "rc-lookahead=10"]
 		if has_music:
 			cmd += ["-c:a", "aac", "-b:a", "192k", "-shortest"]
 		cmd += ["-movflags", "+faststart", args.out]
 
 		proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-		ctx = mp.get_context("fork")
-		with ctx.Pool(processes=args.workers) as pool:
-			for idx, raw_bytes in enumerate(pool.imap(_worker_render_bytes, range(total_frames), chunksize=16), 1):
-				proc.stdin.write(raw_bytes)
+		if args.workers <= 1:
+			for idx, fno in enumerate(range(total_frames), 1):
+				proc.stdin.write(render_frame(fno).tobytes())
 				if idx % 30 == 0 or idx == total_frames:
 					print(f"PROGRESS_FRAME {idx} {total_frames}", flush=True)
+		else:
+			ctx = mp.get_context("fork")
+			with ctx.Pool(processes=args.workers) as pool:
+				for idx, raw_bytes in enumerate(pool.imap(_worker_render_bytes, range(total_frames), chunksize=16), 1):
+					proc.stdin.write(raw_bytes)
+					if idx % 30 == 0 or idx == total_frames:
+						print(f"PROGRESS_FRAME {idx} {total_frames}", flush=True)
 		proc.stdin.close()
 		rc = proc.wait()
 		if rc != 0:

@@ -1073,7 +1073,9 @@ async function pollStatus() {
   if (!currentJobId) return;
   try {
     const res = await fetch(`/api/status/${currentJobId}`);
-    const st = await res.json();
+    const raw = await res.text();
+    let st = {};
+    try { st = JSON.parse(raw); } catch { st = {}; }
     if (!res.ok) {
       clearInterval(pollTimer);
       document.getElementById("renderBtn").disabled = false;
