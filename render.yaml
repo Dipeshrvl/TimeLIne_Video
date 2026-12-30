@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: timeline-reel-studio
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    envVars:
+      - key: RENDER_WORKERS
+        value: "1"

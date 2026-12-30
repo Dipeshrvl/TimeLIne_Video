@@ -1,0 +1,140 @@
+{
+  "timelineObjects": [
+    {
+      "placeVisit": {
+        "location": {
+          "latitudeE7": 515074000,
+          "longitudeE7": -1278000
+        },
+        "duration": {
+          "startTimestamp": "2026-01-10T00:00:00Z",
+          "endTimestamp": "2026-01-11T08:00:00Z"
+        }
+      }
+    },
+    {
+      "placeVisit": {
+        "location": {
+          "latitudeE7": 515074000,
+          "longitudeE7": -1278000
+        },
+        "duration": {
+          "startTimestamp": "2026-02-10T00:00:00Z",
+          "endTimestamp": "2026-02-11T08:00:00Z"
+        }
+      }
+    },
+    {
+      "activitySegment": {
+        "duration": {
+          "startTimestamp": "2026-05-05T08:00:00Z",
+          "endTimestamp": "2026-05-05T19:00:00Z"
+        },
+        "startLocation": {
+          "latitudeE7": 515074000,
+          "longitudeE7": -1278000
+        },
+        "waypointPath": {
+          "waypoints": [
+            {
+              "latE7": 509000000,
+              "lngE7": 12000000
+            },
+            {
+              "latE7": 488566000,
+              "lngE7": 23522000
+            },
+            {
+              "latE7": 457640000,
+              "lngE7": 48357000
+            },
+            {
+              "latE7": 454642000,
+              "lngE7": 91900000
+            },
+            {
+              "latE7": 437696000,
+              "lngE7": 112558000
+            },
+            {
+              "latE7": 419028000,
+              "lngE7": 124964000
+            }
+          ]
+        },
+        "endLocation": {
+          "latitudeE7": 419028000,
+          "longitudeE7": 124964000
+        }
+      }
+    },
+    {
+      "placeVisit": {
+        "location": {
+          "latitudeE7": 488566000,
+          "longitudeE7": 23522000
+        },
+        "duration": {
+          "startTimestamp": "2026-05-05T10:30:00Z",
+          "endTimestamp": "2026-05-05T12:30:00Z"
+        }
+      }
+    },
+    {
+      "placeVisit": {
+        "location": {
+          "latitudeE7": 454642000,
+          "longitudeE7": 91900000
+        },
+        "duration": {
+          "startTimestamp": "2026-05-05T14:30:00Z",
+          "endTimestamp": "2026-05-05T16:30:00Z"
+        }
+      }
+    },
+    {
+      "placeVisit": {
+        "location": {
+          "latitudeE7": 419028000,
+          "longitudeE7": 124964000
+        },
+        "duration": {
+          "startTimestamp": "2026-05-05T19:00:00Z",
+          "endTimestamp": "2026-05-07T09:00:00Z"
+        }
+      }
+    },
+    {
+      "activitySegment": {
+        "duration": {
+          "startTimestamp": "2026-05-07T09:00:00Z",
+          "endTimestamp": "2026-05-07T18:00:00Z"
+        },
+        "startLocation": {
+          "latitudeE7": 419028000,
+          "longitudeE7": 124964000
+        },
+        "waypointPath": {
+          "waypoints": [
+            {
+              "latE7": 454642000,
+              "lngE7": 91900000
+            },
+            {
+              "latE7": 462044000,
+              "lngE7": 61432000
+            },
+            {
+              "latE7": 488566000,
+              "lngE7": 23522000
+            }
+          ]
+        },
+        "endLocation": {
+          "latitudeE7": 515074000,
+          "longitudeE7": -1278000
+        }
+      }
+    }
+  ]
+}

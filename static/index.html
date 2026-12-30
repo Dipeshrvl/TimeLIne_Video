@@ -1,0 +1,1094 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Timeline Visualizer — Travel Video Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600;700&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #f8fafc;
+    --grid-line: rgba(15, 23, 42, 0.045);
+    --card-bg: rgba(255, 255, 255, 0.82);
+    --surface: rgba(255, 255, 255, 0.9);
+    --soft-tint: rgba(241, 245, 249, 0.92);
+    --ink: #0f172a;
+    --ink-mid: #1e293b;
+    --muted: #475569;
+    --accent: #0284c7;
+    --accent-hover: #0369a1;
+    --pink-soft: #e0f2fe;
+    --pink-soft-hover: #bae6fd;
+    --pink-soft-ink: #0c4a6e;
+    --border: #e2e8f0;
+    --border-strong: #cbd5e1;
+    --active-card-bg: #f0f9ff;
+    --banner-bg: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+    --dl-bg: #0f172a;
+    --dl-hover: #1e293b;
+    --card-shadow: rgba(15, 23, 42, 0.07);
+    --polaroid-shadow: rgba(15, 23, 42, 0.14);
+    --polaroid-bg: rgba(255, 255, 255, 0.88);
+    --polaroid-screen-bg: linear-gradient(160deg, #e0f2fe 0%, #dbeafe 55%, #e2e8f0 100%);
+    --mini-card-bg: rgba(255, 255, 255, 0.96);
+    --mini-card-ink: #0f172a;
+    --mini-card-sub: #475569;
+    --err-color: #dc2626;
+    --orb-1: rgba(56, 189, 248, 0.28);
+    --orb-2: rgba(99, 102, 241, 0.20);
+    --orb-3: rgba(20, 184, 166, 0.18);
+    --orb-4: rgba(14, 165, 233, 0.20);
+  }
+  [data-theme="dark"] {
+    --bg: #090d16;
+    --grid-line: rgba(148, 163, 184, 0.06);
+    --card-bg: rgba(15, 23, 42, 0.78);
+    --surface: rgba(30, 41, 59, 0.82);
+    --soft-tint: rgba(30, 41, 59, 0.88);
+    --ink: #f8fafc;
+    --ink-mid: #e2e8f0;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --accent-hover: #7dd3fc;
+    --pink-soft: #16243b;
+    --pink-soft-hover: #1e3252;
+    --pink-soft-ink: #bae6fd;
+    --border: #1e293b;
+    --border-strong: #334155;
+    --active-card-bg: #13253d;
+    --banner-bg: linear-gradient(135deg, #0f172a 0%, #16243b 100%);
+    --dl-bg: #0284c7;
+    --dl-hover: #0369a1;
+    --card-shadow: rgba(0, 0, 0, 0.42);
+    --polaroid-shadow: rgba(0, 0, 0, 0.6);
+    --polaroid-bg: rgba(15, 23, 42, 0.84);
+    --polaroid-screen-bg: linear-gradient(160deg, #0f172a 0%, #1e293b 55%, #0c192c 100%);
+    --mini-card-bg: rgba(15, 23, 42, 0.94);
+    --mini-card-ink: #f8fafc;
+    --mini-card-sub: #94a3b8;
+    --err-color: #f87171;
+    --orb-1: rgba(14, 165, 233, 0.22);
+    --orb-2: rgba(99, 102, 241, 0.20);
+    --orb-3: rgba(20, 184, 166, 0.16);
+    --orb-4: rgba(56, 189, 248, 0.16);
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    position: relative;
+    overflow-x: hidden;
+    color: var(--ink);
+    background-color: var(--bg);
+    background-image:
+      linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+    background-size: 46px 46px;
+    font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    line-height: 1.45;
+    transition: background-color 0.25s ease, color 0.25s ease;
+  }
+
+  /* BLURRED AMBIENT BOKEH GLOW IN BACKGROUND */
+  .bg-blur-layer {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .bg-orb {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(85px);
+    -webkit-filter: blur(85px);
+    opacity: 0.95;
+  }
+  .orb-1 { width: 460px; height: 460px; top: -110px; left: -120px; background: var(--orb-1); }
+  .orb-2 { width: 440px; height: 440px; top: 40px; right: -90px; background: var(--orb-2); }
+  .orb-3 { width: 520px; height: 420px; bottom: -120px; left: 22%; background: var(--orb-3); }
+  .orb-4 { width: 360px; height: 360px; top: 45%; left: -80px; background: var(--orb-4); }
+
+  nav, .hero, .studio-banner, .studio-grid, .site-footer {
+    position: relative;
+    z-index: 1;
+  }
+  .card, .polaroid, .nav-chip, .theme-toggle, .sample-pill, .trust-pill, details.help-box {
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+  }
+
+  /* HEADER BAR */
+  nav {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 18px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .brand {
+    display: flex; align-items: center; gap: 10px;
+    font-weight: 700; font-size: 16px; color: var(--ink); text-decoration: none;
+  }
+  .nav-links { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .nav-chip {
+    font-size: 12px; padding: 6px 12px; border-radius: 6px;
+    background: var(--card-bg); border: 1px solid var(--border);
+    color: var(--muted); text-decoration: none; cursor: pointer;
+  }
+  .nav-chip.pink-cta {
+    background: var(--pink-soft); color: var(--pink-soft-ink); border-color: transparent; font-weight: 600;
+  }
+  .theme-toggle {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 12px; font-weight: 600; padding: 6px 12px; border-radius: 999px;
+    background: var(--card-bg); border: 1px solid var(--border-strong);
+    color: var(--ink); cursor: pointer; transition: 0.15s;
+  }
+  .theme-toggle:hover { border-color: var(--accent); background: var(--soft-tint); }
+
+  /* EDITORIAL HERO */
+  .hero {
+    max-width: 1140px;
+    margin: 18px auto 46px;
+    padding: 10px 24px 0;
+    display: grid;
+    grid-template-columns: 1.25fr 0.85fr;
+    gap: 44px;
+    align-items: center;
+  }
+  @media (max-width: 920px) {
+    .hero { grid-template-columns: 1fr; gap: 28px; }
+  }
+  .eyebrow {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin: 0 0 12px;
+  }
+  .hero h1 {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: clamp(36px, 4.4vw, 54px);
+    line-height: 1.07;
+    letter-spacing: -0.02em;
+    margin: 0 0 16px;
+    color: var(--ink);
+  }
+  .hero-lead {
+    font-size: 16px;
+    color: var(--muted);
+    max-width: 520px;
+    margin: 0 0 24px;
+  }
+  .hero-actions {
+    display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 12px;
+  }
+  .btn-primary {
+    background: var(--accent); color: #fff; border: none; border-radius: 6px;
+    padding: 14px 24px; font-size: 15px; font-weight: 700; cursor: pointer; transition: 0.15s;
+  }
+  .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+  .btn-soft {
+    background: var(--pink-soft); color: var(--pink-soft-ink); border: 1px solid var(--border); border-radius: 6px;
+    padding: 14px 22px; font-size: 15px; font-weight: 600; cursor: pointer; transition: 0.15s;
+  }
+  .btn-soft:hover:not(:disabled) { background: var(--pink-soft-hover); }
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .sample-meta { font-size: 13px; color: var(--muted); margin-bottom: 14px; }
+  .sample-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+  .sample-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 6px;
+    padding: 6px 10px; font-size: 12px; color: var(--ink);
+  }
+  .sample-pill button {
+    background: none; border: none; padding: 0; font-size: 12px; font-weight: 700;
+    color: var(--accent); cursor: pointer; text-decoration: underline;
+  }
+  .sample-pill a {
+    color: var(--muted); text-decoration: none; border-left: 1px solid var(--border); padding-left: 6px;
+  }
+  .sample-pill a:hover { color: var(--ink); }
+
+  details.help-box {
+    background: var(--soft-tint);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 11px 14px;
+    max-width: 540px;
+    margin-bottom: 16px;
+    font-size: 13px;
+  }
+  details.help-box summary {
+    cursor: pointer; font-weight: 600; color: var(--ink);
+  }
+  details.help-box ol { margin: 8px 0 0 18px; padding: 0; color: var(--muted); }
+
+  .trust-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .trust-pill {
+    font-size: 12px; background: var(--surface); border: 1px solid var(--border);
+    padding: 5px 10px; border-radius: 4px; color: var(--muted);
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .trust-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); display: inline-block; }
+
+  /* FLOATING POLAROID MOCKUP CARD */
+  .polaroid-wrap {
+    display: flex; flex-direction: column; align-items: center;
+  }
+  .polaroid {
+    background: var(--polaroid-bg);
+    padding: 14px 14px 16px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    box-shadow: 0 22px 48px var(--polaroid-shadow);
+    transform: rotate(1.8deg);
+    width: 310px;
+    max-width: 100%;
+    transition: transform 0.25s ease, background-color 0.25s ease;
+  }
+  .polaroid:hover { transform: rotate(0deg); }
+  .polaroid-screen {
+    position: relative;
+    border-radius: 4px;
+    overflow: hidden;
+    aspect-ratio: 9 / 11;
+    background: var(--polaroid-screen-bg);
+    border: 1px solid var(--border-strong);
+  }
+  .mini-card {
+    position: absolute; top: 14px; left: 50%; transform: translateX(-50%);
+    background: var(--mini-card-bg); padding: 8px 18px; border-radius: 10px;
+    text-align: center; box-shadow: 0 6px 16px rgba(0,0,0,0.12); white-space: nowrap;
+  }
+  .mini-card strong { display: block; font-size: 13px; color: var(--mini-card-ink); }
+  .mini-card span { font-size: 10px; color: var(--mini-card-sub); }
+  .mini-badge {
+    position: absolute; right: 10px; bottom: 10px;
+    background: var(--accent); color: #fff; font-size: 10px; font-weight: 700;
+    padding: 4px 8px; border-radius: 4px; letter-spacing: 0.06em;
+  }
+  .polaroid-cap {
+    margin-top: 12px; font-size: 12px; color: var(--ink); font-weight: 700;
+  }
+  .polaroid-link {
+    font-size: 12px; color: var(--accent); text-decoration: underline; cursor: pointer;
+    background: none; border: none; padding: 0; font-weight: 600;
+  }
+  @keyframes dashMove {
+    from { stroke-dashoffset: 220; }
+    to { stroke-dashoffset: 0; }
+  }
+  .anim-route { stroke-dasharray: 220; animation: dashMove 4.5s linear infinite; }
+
+  /* PINK STUDIO STRIP + WORKSPACE */
+  .studio-banner {
+    background: var(--banner-bg);
+    color: #fff;
+    padding: 20px 24px;
+    border-top: 1px solid rgba(255,255,255,0.14);
+  }
+  .studio-banner-inner {
+    max-width: 1180px; margin: 0 auto;
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+  }
+  .studio-banner h2 {
+    font-family: Georgia, "Times New Roman", serif;
+    margin: 0; font-size: 22px; font-weight: 700;
+  }
+  .privacy-pill {
+    font-size: 12px; padding: 6px 12px; border-radius: 999px;
+    background: rgba(255,255,255,0.16); color: #fff; border: 1px solid rgba(255,255,255,0.28);
+  }
+
+  .studio-grid {
+    max-width: 1180px;
+    margin: 26px auto 56px;
+    padding: 0 24px;
+    display: grid;
+    grid-template-columns: 430px 1fr;
+    gap: 24px;
+    align-items: start;
+  }
+  @media (max-width: 980px) { .studio-grid { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px;
+    box-shadow: 0 6px 24px var(--card-shadow);
+  }
+  .card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .card-head .sec-title { margin: 0; }
+  .btn-mini {
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 12px;
+    border-radius: 6px;
+    border: 1px solid var(--border-strong);
+    background: var(--pink-soft);
+    color: var(--pink-soft-ink);
+    cursor: pointer;
+    transition: 0.15s;
+  }
+  .btn-mini:hover:not(:disabled) { background: var(--pink-soft-hover); }
+  .sec-title {
+    font-size: 11px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.1em; color: var(--accent); margin: 0 0 12px;
+  }
+  .group { margin-bottom: 13px; }
+  label { display: block; font-size: 13px; font-weight: 600; color: var(--ink); margin-bottom: 5px; }
+  input[type="text"], input[type="number"], select {
+    width: 100%; padding: 9px 11px; border-radius: 6px;
+    background: var(--surface); border: 1px solid var(--border-strong);
+    color: var(--ink); font-size: 14px; outline: none;
+  }
+  input:focus, select:focus { border-color: var(--accent); }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+  .avatar-row { display: flex; align-items: center; gap: 12px; }
+  .avatar-ring {
+    width: 54px; height: 54px; border-radius: 50%; flex-shrink: 0;
+    border: 2px solid var(--accent); background: var(--soft-tint);
+    overflow: hidden; display: grid; place-items: center; color: var(--muted); font-size: 10px; font-weight: 600;
+  }
+  .avatar-ring img { width: 100%; height: 100%; object-fit: cover; }
+  .drop-mini {
+    flex: 1; border: 1px dashed var(--border-strong); border-radius: 8px;
+    padding: 10px 12px; background: var(--surface); cursor: pointer; font-size: 13px; color: var(--ink);
+  }
+  .drop-mini:hover { border-color: var(--accent); background: var(--soft-tint); }
+  .drop-mini small { display: block; color: var(--muted); font-size: 11px; }
+
+  /* 5 MAP OPTIONS */
+  .map-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+  .map-opt {
+    border: 1.5px solid var(--border); border-radius: 8px; padding: 9px;
+    cursor: pointer; background: var(--surface); display: flex; align-items: center; gap: 9px; transition: 0.15s;
+  }
+  .map-opt:hover { border-color: var(--accent); }
+  .map-opt.active { border-color: var(--accent); background: var(--active-card-bg); }
+  .swatch { width: 30px; height: 30px; border-radius: 6px; flex-shrink: 0; border: 1px solid rgba(0,0,0,0.12); }
+  .sw-sat_osm { background: linear-gradient(135deg, #2b2118 45%, #1d4ed8 100%); box-shadow: inset 0 0 0 2px #f59e0b; }
+  .sw-sat_pure { background: linear-gradient(135deg, #264d2d, #0f172a); }
+  .sw-dark_osm { background: linear-gradient(135deg, #1e293b, #0f172a); box-shadow: inset 0 0 0 2px #38bdf8; }
+  .sw-light_osm { background: linear-gradient(135deg, #f1f5f9, #cbd5e1); }
+  .sw-topo_map { background: linear-gradient(135deg, #a7c957 35%, #d4a373 100%); }
+  .map-opt strong { display: block; font-size: 12.5px; color: var(--ink); }
+  .map-opt span { display: block; font-size: 11px; color: var(--muted); }
+
+  .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+  .btn-dl {
+    display: block; width: 100%; margin-top: 12px; text-align: center; text-decoration: none;
+    background: var(--dl-bg); color: #fff; border-radius: 6px; padding: 13px 18px; font-weight: 700; font-size: 14px;
+  }
+  .btn-dl:hover { background: var(--dl-hover); }
+
+  /* RIGHT OUTPUT PANEL */
+  .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  @media (max-width: 640px) { .stats-grid { grid-template-columns: repeat(2, 1fr); } }
+  .stat-box {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 12px;
+  }
+  .stat-box span { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; }
+  .stat-box strong { display: block; font-size: 22px; color: var(--ink); margin-top: 3px; font-family: Georgia, serif; }
+
+  .trips-table-wrap { max-height: 200px; overflow-y: auto; margin-top: 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; color: var(--ink); }
+  th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--border); }
+  th { background: var(--soft-tint); position: sticky; top: 0; font-size: 11px; text-transform: uppercase; color: var(--ink); }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
+
+  .previews-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 4px; }
+  @media (max-width: 760px) { .previews-grid { grid-template-columns: repeat(2, 1fr); } }
+  .prev-card {
+    position: relative;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    aspect-ratio: 9 / 16;
+    cursor: pointer;
+    transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+  }
+  .prev-card:hover {
+    transform: translateY(-2px);
+    border-color: var(--accent);
+    box-shadow: 0 8px 20px var(--card-shadow);
+  }
+  .prev-card.is-empty {
+    background: var(--soft-tint);
+    border: 1.5px dashed var(--border-strong);
+    cursor: default;
+  }
+  .prev-card.is-empty:hover {
+    transform: none;
+    border-color: var(--border-strong);
+    box-shadow: none;
+  }
+  .prev-card img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .prev-cap {
+    position: absolute;
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    padding: 4px 8px;
+    border-radius: 6px;
+    background: rgba(15, 10, 26, 0.72);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 600;
+    text-align: center;
+    backdrop-filter: blur(6px);
+  }
+  .placeholder {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    color: var(--ink);
+    font-size: 12px;
+    padding: 14px;
+    text-align: center;
+  }
+  .ph-num {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--pink-soft);
+    color: var(--pink-soft-ink);
+  }
+  .ph-icon {
+    width: 26px;
+    height: 26px;
+    color: var(--accent);
+    opacity: 0.85;
+  }
+  .ph-title { font-weight: 700; font-size: 12.5px; color: var(--ink); }
+  .ph-sub { font-size: 10.5px; color: var(--muted); line-height: 1.3; }
+
+  .progress-wrap {
+    background: var(--soft-tint); border-radius: 999px; height: 11px; overflow: hidden; margin: 10px 0 6px;
+    border: 1px solid var(--border);
+  }
+  .progress-bar {
+    height: 100%; width: 0%; background: linear-gradient(90deg, #38bdf8, var(--accent)); transition: width 0.35s ease;
+  }
+  .video-stage { margin-top: 14px; display: flex; flex-direction: column; align-items: center; }
+  video { max-height: 520px; aspect-ratio: 9 / 16; border-radius: 10px; border: 1px solid var(--border-strong); background: #000; }
+  .err { color: var(--err-color); font-size: 13px; margin-top: 8px; font-weight: 600; }
+
+  #lightbox {
+    position: fixed; inset: 0; background: rgba(18, 11, 16, 0.92);
+    display: none; place-items: center; z-index: 99; padding: 24px;
+  }
+  #lightbox img { max-height: 92vh; max-width: 92vw; border-radius: 10px; border: 2px solid #fff; }
+
+  .site-footer {
+    max-width: 1180px;
+    margin: 24px auto 34px;
+    padding: 22px 24px 8px;
+    border-top: 1px solid var(--border);
+    text-align: center;
+  }
+  .footer-love {
+    margin: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font-family: "Dancing Script", "Brush Script MT", "Segoe Script", "URW Chancery L", "Z01", "Apple Chancery", cursive;
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--ink);
+    letter-spacing: 0.01em;
+  }
+  .footer-heart {
+    width: 22px;
+    height: 22px;
+    color: #dc2626;
+    display: inline-block;
+    flex-shrink: 0;
+    filter: drop-shadow(0 2px 6px rgba(220, 38, 38, 0.28));
+  }
+  .footer-author {
+    color: var(--accent);
+  }
+</style>
+</head>
+<body>
+
+<div class="bg-blur-layer" aria-hidden="true">
+  <div class="bg-orb orb-1"></div>
+  <div class="bg-orb orb-2"></div>
+  <div class="bg-orb orb-3"></div>
+  <div class="bg-orb orb-4"></div>
+</div>
+
+<nav>
+  <a class="brand" href="#">
+    <svg width="28" height="20" viewBox="0 0 28 20" fill="none">
+      <path d="M3 16 L11 6 L18 13 L25 4" stroke="#0284c7" stroke-width="2.4" stroke-linecap="round"/>
+      <circle cx="3" cy="16" r="2.5" fill="var(--ink)"/>
+      <circle cx="11" cy="6" r="2.5" fill="#38bdf8"/>
+      <circle cx="18" cy="13" r="2.5" fill="#0284c7"/>
+      <circle cx="25" cy="4" r="2.5" fill="var(--ink)"/>
+    </svg>
+    Timeline Visualizer
+  </a>
+  <div class="nav-links">
+    <span class="nav-chip">Supports All Google Timeline JSONs</span>
+    <a class="nav-chip pink-cta" href="#studioSection">Open Reel Studio</a>
+    <button type="button" class="theme-toggle" id="themeToggle" onclick="toggleTheme()" aria-label="Toggle dark mode">🌙 Dark Mode</button>
+  </div>
+</nav>
+
+<!-- EDITORIAL HERO -->
+<section class="hero">
+  <div>
+    <p class="eyebrow">Free Google Timeline Visualizer · Local On Your Machine</p>
+    <h1>Turn your Google Maps Timeline into a travel video</h1>
+    <p class="hero-lead">
+      Upload your exported Timeline JSON and portrait photo, pick from 5 background map styles, preview key frames, and download an Instagram-ready 9:16 travel Reel MP4 with music — keeping your home location strictly private.
+    </p>
+
+    <div class="hero-actions">
+      <button class="btn-primary" onclick="document.getElementById('tlInput').click()">Choose Timeline JSON</button>
+      <button class="btn-soft" onclick="loadSample('korea')">Try a fictional sample journey</button>
+    </div>
+    <input id="tlInput" type="file" accept=".json,application/json" hidden />
+
+    <div class="sample-meta" id="loadedMeta">
+      Try instant sample timelines below or upload your own Google Maps export:
+    </div>
+
+    <div class="sample-pills" id="samplePills">
+      <div class="sample-pill">
+        <button onclick="loadSample('korea')">Load South Korea Sample</button>
+        <a href="/api/samples/korea/download" download>Download .json</a>
+      </div>
+      <div class="sample-pill">
+        <button onclick="loadSample('usa')">Load US West Coast Sample</button>
+        <a href="/api/samples/usa/download" download>Download .json</a>
+      </div>
+      <div class="sample-pill">
+        <button onclick="loadSample('europe')">Load Europe Rail Sample</button>
+        <a href="/api/samples/europe/download" download>Download .json</a>
+      </div>
+    </div>
+
+    <details class="help-box">
+      <summary>Need a Timeline JSON file?</summary>
+      <ol>
+        <li>On Android/iOS: <strong>Google Maps → Settings → Location → Location Services → Timeline → Export Timeline data</strong> (gives <code>Timeline.json</code>).</li>
+        <li>Or via Google Takeout: select <strong>Location History (Timeline)</strong> and upload <code>Records.json</code> or any <code>Semantic Location History</code> JSON.</li>
+        <li>Don't have one handy? Click any <strong>Load Sample</strong> or <strong>Download .json</strong> link above!</li>
+      </ol>
+    </details>
+
+    <div class="trust-row">
+      <span class="trust-pill"><span class="trust-dot"></span>No login required</span>
+      <span class="trust-pill"><span class="trust-dot"></span>Runs locally</span>
+      <span class="trust-pill"><span class="trust-dot"></span>Home masked within 5 km</span>
+      <span class="trust-pill"><span class="trust-dot"></span>5 Map Styles + Music</span>
+    </div>
+  </div>
+
+  <!-- RIGHT FLOATING POLAROID MOCKUP -->
+  <div class="polaroid-wrap">
+    <div class="polaroid">
+      <div class="polaroid-screen">
+        <svg viewBox="0 0 280 340" width="100%" height="100%">
+          <!-- Stylized coast & terrain vector -->
+          <path d="M0 0 H280 V340 H0 Z" fill="var(--soft-tint)"/>
+          <path d="M75 18 C125 14 170 40 185 95 C200 155 165 230 130 280 C95 305 60 250 70 180 C65 110 50 55 75 18 Z" fill="var(--pink-soft)" stroke="var(--border-strong)" stroke-width="1.5"/>
+          <text x="108" y="138" font-size="11" fill="var(--muted)" font-weight="700" letter-spacing="1.5">JOURNEY</text>
+          <path class="anim-route" d="M98 78 Q128 122 118 158 T168 232" fill="none" stroke="#0284c7" stroke-width="4.5" stroke-linecap="round"/>
+          <circle cx="98" cy="78" r="5" fill="#0f172a" stroke="#fff" stroke-width="2"/>
+          <circle cx="168" cy="232" r="7" fill="#0284c7" stroke="#fff" stroke-width="2.5"/>
+        </svg>
+        <div class="mini-card">
+          <strong>My Travel Timeline</strong>
+          <span>5,292 km · Sample Ready</span>
+        </div>
+        <div class="mini-badge">9:16 REEL · MP4</div>
+      </div>
+      <div class="polaroid-cap">See a fictional journey in motion</div>
+      <button class="polaroid-link" onclick="loadSample('korea')">Open this sample in the editor</button>
+    </div>
+  </div>
+</section>
+
+<!-- FOREST GREEN STUDIO BAR -->
+<div class="studio-banner" id="studioSection">
+  <div class="studio-banner-inner">
+    <h2>Interactive Reel Studio & Background Map Picker</h2>
+    <span class="privacy-pill" id="privacyBadge">Home Privacy Mask: 5 km Active</span>
+  </div>
+</div>
+
+<!-- STUDIO WORKSPACE -->
+<section class="studio-grid">
+  <!-- LEFT CONTROLS -->
+  <div class="card">
+    <p class="sec-title">1. Profile Photo & Text</p>
+
+    <div class="group">
+      <label>Marker Photo Avatar (Optional)</label>
+      <div class="avatar-row">
+        <div class="avatar-ring" id="avatarPreview">No photo</div>
+        <div class="drop-mini" onclick="document.getElementById('avInput').click()">
+          <strong id="avLabel">Upload Portrait (.png / .jpg)</strong>
+          <small>Cropped into circular glowing marker</small>
+        </div>
+      </div>
+      <input id="avInput" type="file" accept="image/*" hidden />
+    </div>
+
+    <div class="group">
+      <label>Video Hero Title</label>
+      <input id="titleInput" type="text" value="My Travel Timeline" placeholder="My Travel Timeline" />
+    </div>
+
+    <div class="group">
+      <label>Custom Subtitle / Handle (Optional)</label>
+      <input id="subInput" type="text" placeholder="e.g. @yourhandle or Year in Motion" />
+    </div>
+
+    <div class="row2 group">
+      <div>
+        <label>Target Year</label>
+        <select id="yearSelect" disabled><option value="">Upload Timeline JSON first</option></select>
+      </div>
+      <div>
+        <label>Duration</label>
+        <select id="durSelect">
+          <option value="30">30 sec</option>
+          <option value="45">45 sec</option>
+          <option value="48" selected>48 sec (Reel)</option>
+          <option value="60">60 sec</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="row2 group">
+      <div>
+        <label>Min Trip Distance (km)</label>
+        <input id="minKmInput" type="number" min="1" step="1" value="5" />
+      </div>
+      <div>
+        <label>Hide Home Radius (km)</label>
+        <input id="homeKmInput" type="number" min="1" step="1" value="5" />
+      </div>
+    </div>
+
+    <div class="group">
+      <label>Background Music</label>
+      <select id="musicSelect" onchange="toggleCustomMusic()">
+        <option value="auto" selected>Auto Chill 116 BPM Travel Beat</option>
+        <option value="custom">Upload Custom Audio (.mp3 / .m4a / .wav)</option>
+        <option value="none">Silent (No Audio)</option>
+      </select>
+      <div id="customMusicBox" style="display:none; margin-top:8px;">
+        <input id="musicFileInput" type="file" accept="audio/*" />
+      </div>
+    </div>
+
+    <p class="sec-title" style="margin-top:18px;">2. Background Map (5 Styles)</p>
+    <div class="map-grid" id="mapGrid">
+      <div class="map-opt active" data-style="sat_osm" onclick="selectMap(this)">
+        <div class="swatch sw-sat_osm"></div>
+        <div><strong>Satellite + OSM</strong><span>Dark Earth + Neon Roads</span></div>
+      </div>
+      <div class="map-opt" data-style="sat_pure" onclick="selectMap(this)">
+        <div class="swatch sw-sat_pure"></div>
+        <div><strong>Pure Satellite</strong><span>Aerial World Imagery</span></div>
+      </div>
+      <div class="map-opt" data-style="dark_osm" onclick="selectMap(this)">
+        <div class="swatch sw-dark_osm"></div>
+        <div><strong>Dark OSM</strong><span>Sleek Slate Map</span></div>
+      </div>
+      <div class="map-opt" data-style="light_osm" onclick="selectMap(this)">
+        <div class="swatch sw-light_osm"></div>
+        <div><strong>Light OSM</strong><span>Daylight Street Map</span></div>
+      </div>
+      <div class="map-opt" data-style="topo_map" onclick="selectMap(this)" style="grid-column: span 2;">
+        <div class="swatch sw-topo_map"></div>
+        <div><strong>Terrain Topo Map</strong><span>Shaded Mountains, Rivers & Highways (Esri Topo)</span></div>
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn-soft" id="analyzeBtn" disabled onclick="runAnalyze()">Refresh Trips</button>
+      <button class="btn-soft" id="prevBtn" disabled onclick="runPreviews()">Preview Stills</button>
+    </div>
+    <button class="btn-primary" id="renderBtn" disabled style="width:100%; margin-top:10px;" onclick="startRender()">
+      Render Final Reel (.mp4)
+    </button>
+    <div id="errBox" class="err"></div>
+  </div>
+
+  <!-- RIGHT OUTPUT CANVAS -->
+  <div style="display:flex; flex-direction:column; gap:20px;">
+    <div class="card">
+      <p class="sec-title">Trip Summary & Discovered Cities</p>
+      <div class="stats-grid">
+        <div class="stat-box"><span>Trips</span><strong id="stTrips">—</strong></div>
+        <div class="stat-box"><span>Distance</span><strong id="stKm">—</strong></div>
+        <div class="stat-box"><span>Days</span><strong id="stDays">—</strong></div>
+        <div class="stat-box"><span>Road Hours</span><strong id="stHours">—</strong></div>
+      </div>
+      <div class="trips-table-wrap" id="tripsTableWrap" style="display:none;">
+        <table>
+          <thead><tr><th>#</th><th>Destination</th><th>Distance</th><th>Dates</th></tr></thead>
+          <tbody id="tripsBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <p class="sec-title">Preview Frames (Tap Image to Zoom)</p>
+        <button type="button" class="btn-mini" id="prevInlineBtn" disabled onclick="runPreviews()">Preview Stills</button>
+      </div>
+      <div class="previews-grid" id="previewsGrid">
+        <div class="prev-card is-empty">
+          <div class="placeholder">
+            <span class="ph-num">01</span>
+            <svg class="ph-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 14l3-3 3 3 3-4"/></svg>
+            <span class="ph-title">Start Frame</span>
+            <span class="ph-sub">Route opening &amp; avatar</span>
+          </div>
+        </div>
+        <div class="prev-card is-empty">
+          <div class="placeholder">
+            <span class="ph-num">02</span>
+            <svg class="ph-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 14l3-3 3 3 3-4"/></svg>
+            <span class="ph-title">Mid Trip</span>
+            <span class="ph-sub">City callouts &amp; km HUD</span>
+          </div>
+        </div>
+        <div class="prev-card is-empty">
+          <div class="placeholder">
+            <span class="ph-num">03</span>
+            <svg class="ph-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 14l3-3 3 3 3-4"/></svg>
+            <span class="ph-title">Longest Trip</span>
+            <span class="ph-sub">Auto zoom-out span</span>
+          </div>
+        </div>
+        <div class="prev-card is-empty">
+          <div class="placeholder">
+            <span class="ph-num">04</span>
+            <svg class="ph-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 14l3-3 3 3 3-4"/></svg>
+            <span class="ph-title">Finale Stats</span>
+            <span class="ph-sub">Full-route summary card</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <p class="sec-title">Final MP4 Reel Export</p>
+      <div style="display:flex; justify-content:space-between; font-size:13px;">
+        <span id="stageLabel" style="color:var(--muted);">Upload a Timeline JSON or load a sample journey above</span>
+        <span id="pctLabel" style="font-weight:700; color:var(--accent);">0%</span>
+      </div>
+      <div class="progress-wrap"><div class="progress-bar" id="progBar"></div></div>
+      <div id="videoStage" class="video-stage" style="display:none;">
+        <video id="videoPlayer" controls playsinline></video>
+        <a id="dlLink" class="btn-dl" href="#">Download Reel MP4</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer class="site-footer">
+  <p class="footer-love">
+    <span>Built with</span>
+    <svg class="footer-heart" viewBox="0 0 24 24" fill="currentColor" aria-label="love" role="img">
+      <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+    </svg>
+    <span class="footer-author">Dipesh Raval</span>
+  </p>
+</footer>
+
+<div id="lightbox" onclick="this.style.display='none'"><img id="lbImg" src="" /></div>
+
+<script>
+let currentJobId = null;
+let selectedMapStyle = "sat_osm";
+let pollTimer = null;
+
+function applyTheme(theme) {
+  const isDark = theme === "dark";
+  document.documentElement.setAttribute("data-theme", isDark ? "dark" : "light");
+  const btn = document.getElementById("themeToggle");
+  if (btn) btn.textContent = isDark ? "☀️ Light Mode" : "🌙 Dark Mode";
+  localStorage.setItem("timeline_theme", isDark ? "dark" : "light");
+}
+
+function toggleTheme() {
+  const curr = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+  applyTheme(curr === "dark" ? "light" : "dark");
+}
+
+applyTheme(localStorage.getItem("timeline_theme") || "light");
+
+function selectMap(el) {
+  document.querySelectorAll(".map-opt").forEach(x => x.classList.remove("active"));
+  el.classList.add("active");
+  selectedMapStyle = el.dataset.style;
+}
+
+function toggleCustomMusic() {
+  document.getElementById("customMusicBox").style.display =
+    document.getElementById("musicSelect").value === "custom" ? "block" : "none";
+}
+
+document.getElementById("homeKmInput").addEventListener("input", () => {
+  const v = document.getElementById("homeKmInput").value || 5;
+  document.getElementById("privacyBadge").textContent = `Home Privacy Mask: ${v} km Active`;
+});
+
+document.getElementById("yearSelect").addEventListener("change", async () => {
+  const y = document.getElementById("yearSelect").value;
+  if (!y || !currentJobId) return;
+  const tEl = document.getElementById("titleInput");
+  if (/^My Travel Timeline(\s+\d{4})?$/.test(tEl.value.trim())) {
+    tEl.value = `My Travel Timeline ${y}`;
+  }
+  await runAnalyze();
+});
+
+async function applyLoadedTimeline(data) {
+  currentJobId = data.job_id;
+  document.getElementById("loadedMeta").textContent = `Loaded timeline: ${data.filename}`;
+  const ySel = document.getElementById("yearSelect");
+  ySel.innerHTML = "";
+  if (!data.years || data.years.length === 0) {
+    ySel.disabled = true;
+    const opt = document.createElement("option");
+    opt.value = ""; opt.textContent = "No years found in JSON";
+    ySel.appendChild(opt);
+    ["analyzeBtn", "prevBtn", "prevInlineBtn", "renderBtn"].forEach(id => document.getElementById(id).disabled = true);
+    document.getElementById("errBox").textContent = "No timestamped years found in this Timeline JSON.";
+    return;
+  }
+  data.years.forEach(y => {
+    const opt = document.createElement("option");
+    opt.value = y; opt.textContent = y;
+    ySel.appendChild(opt);
+  });
+  ySel.disabled = false;
+  document.getElementById("titleInput").value = data.default_title || `My Travel Timeline ${ySel.value}`;
+  ["analyzeBtn", "prevBtn", "prevInlineBtn", "renderBtn"].forEach(id => document.getElementById(id).disabled = false);
+
+  const av = document.getElementById("avInput").files[0];
+  const mf = document.getElementById("musicFileInput").files[0];
+  if (av || mf) {
+    const fd = new FormData();
+    fd.append("job_id", currentJobId);
+    if (av) fd.append("avatar", av);
+    if (mf) fd.append("music_file", mf);
+    await fetch("/api/update-media", { method: "POST", body: fd });
+  }
+  await runAnalyze();
+}
+
+async function loadSample(sampleId) {
+  document.getElementById("errBox").textContent = "";
+  document.getElementById("loadedMeta").textContent = `Loading ${sampleId} sample timeline...`;
+  const fd = new FormData();
+  fd.append("sample_id", sampleId);
+  try {
+    const res = await fetch("/api/load-sample", { method: "POST", body: fd });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || "Sample load failed");
+    await applyLoadedTimeline(data);
+    document.getElementById("studioSection").scrollIntoView({ behavior: "smooth" });
+  } catch (err) {
+    document.getElementById("errBox").textContent = err.message;
+  }
+}
+
+document.getElementById("tlInput").addEventListener("change", async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  document.getElementById("errBox").textContent = "";
+  document.getElementById("loadedMeta").textContent = `Uploading ${file.name}...`;
+  const fd = new FormData();
+  fd.append("timeline_json", file);
+  const av = document.getElementById("avInput").files[0];
+  if (av) fd.append("avatar", av);
+  const mf = document.getElementById("musicFileInput").files[0];
+  if (mf) fd.append("music_file", mf);
+
+  try {
+    const res = await fetch("/api/upload", { method: "POST", body: fd });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || "Upload failed");
+    await applyLoadedTimeline(data);
+    document.getElementById("studioSection").scrollIntoView({ behavior: "smooth" });
+  } catch (err) {
+    document.getElementById("errBox").textContent = err.message;
+  }
+});
+
+document.getElementById("avInput").addEventListener("change", async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  document.getElementById("avLabel").textContent = file.name;
+  const r = new FileReader();
+  r.onload = () => { document.getElementById("avatarPreview").innerHTML = `<img src="${r.result}" />`; };
+  r.readAsDataURL(file);
+  if (currentJobId) {
+    const fd = new FormData();
+    fd.append("job_id", currentJobId);
+    fd.append("avatar", file);
+    await fetch("/api/update-media", { method: "POST", body: fd });
+  }
+});
+
+document.getElementById("musicFileInput").addEventListener("change", async (e) => {
+  const file = e.target.files[0];
+  if (file && currentJobId) {
+    const fd = new FormData();
+    fd.append("job_id", currentJobId);
+    fd.append("music_file", file);
+    await fetch("/api/update-media", { method: "POST", body: fd });
+  }
+});
+
+function buildForm() {
+  const fd = new FormData();
+  fd.append("job_id", currentJobId);
+  fd.append("year", document.getElementById("yearSelect").value);
+  fd.append("min_trip_km", document.getElementById("minKmInput").value || 5);
+  fd.append("home_radius_km", document.getElementById("homeKmInput").value || 5);
+  fd.append("map_style", selectedMapStyle);
+  fd.append("title", document.getElementById("titleInput").value);
+  fd.append("subtitle", document.getElementById("subInput").value);
+  fd.append("duration", document.getElementById("durSelect").value);
+  fd.append("music_mode", document.getElementById("musicSelect").value);
+  return fd;
+}
+
+async function runAnalyze() {
+  if (!currentJobId) return;
+  document.getElementById("errBox").textContent = "";
+  try {
+    const res = await fetch("/api/analyze", { method: "POST", body: buildForm() });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || "Analyze error");
+    document.getElementById("stTrips").textContent = data.stats.trips_count;
+    document.getElementById("stKm").textContent = `${Math.round(data.stats.total_km).toLocaleString()} km`;
+    document.getElementById("stDays").textContent = data.stats.days;
+    document.getElementById("stHours").textContent = data.stats.hours_on_road;
+    const tbody = document.getElementById("tripsBody");
+    tbody.innerHTML = "";
+    data.trips.forEach(t => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `<td>${String(t.id).padStart(2,'0')}</td><td><span class="dot" style="background:${t.color}"></span>${t.dest}</td><td>${t.total_km} km</td><td>${t.start_date}</td>`;
+      tbody.appendChild(tr);
+    });
+    document.getElementById("tripsTableWrap").style.display = "block";
+    document.getElementById("stageLabel").textContent = `Analyzed ${data.stats.trips_count} trips (${Math.round(data.stats.total_km).toLocaleString()} km). Ready to preview or render.`;
+  } catch (err) {
+    document.getElementById("errBox").textContent = err.message;
+  }
+}
+
+async function runPreviews() {
+  if (!currentJobId) return;
+  document.getElementById("errBox").textContent = "";
+  ["prevBtn", "prevInlineBtn"].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) { el.disabled = true; el.textContent = "Generating..."; }
+  });
+  const labels = ["01 · Start Frame", "02 · Mid Trip", "03 · Longest Trip", "04 · Finale Stats"];
+  try {
+    const res = await fetch("/api/previews", { method: "POST", body: buildForm() });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || "Preview failed");
+    const grid = document.getElementById("previewsGrid");
+    grid.innerHTML = "";
+    data.previews.forEach((url, idx) => {
+      const d = document.createElement("div");
+      d.className = "prev-card";
+      const cap = labels[idx] || `Frame ${idx + 1}`;
+      d.innerHTML = `<img src="${url}" alt="${cap}" /><span class="prev-cap">${cap}</span>`;
+      d.onclick = () => {
+        document.getElementById("lbImg").src = url;
+        document.getElementById("lightbox").style.display = "grid";
+      };
+      grid.appendChild(d);
+    });
+  } catch (err) {
+    document.getElementById("errBox").textContent = err.message;
+  } finally {
+    ["prevBtn", "prevInlineBtn"].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) { el.disabled = false; el.textContent = "Preview Stills"; }
+    });
+  }
+}
+
+async function startRender() {
+  if (!currentJobId) return;
+  document.getElementById("errBox").textContent = "";
+  document.getElementById("renderBtn").disabled = true;
+  document.getElementById("videoStage").style.display = "none";
+  try {
+    const res = await fetch("/api/render", { method: "POST", body: buildForm() });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || "Render start failed");
+    if (pollTimer) clearInterval(pollTimer);
+    pollTimer = setInterval(pollStatus, 750);
+  } catch (err) {
+    document.getElementById("errBox").textContent = err.message;
+    document.getElementById("renderBtn").disabled = false;
+  }
+}
+
+async function pollStatus() {
+  if (!currentJobId) return;
+  const res = await fetch(`/api/status/${currentJobId}`);
+  const st = await res.json();
+  document.getElementById("stageLabel").textContent = `${st.stage}: ${st.message}`;
+  document.getElementById("pctLabel").textContent = `${st.progress_pct}%`;
+  document.getElementById("progBar").style.width = `${st.progress_pct}%`;
+  if (st.status === "done") {
+    clearInterval(pollTimer);
+    document.getElementById("renderBtn").disabled = false;
+    document.getElementById("videoStage").style.display = "flex";
+    document.getElementById("videoPlayer").src = st.video_url;
+    const dl = document.getElementById("dlLink");
+    dl.href = st.download_url;
+    dl.textContent = `Download Final Reel MP4 (${st.size_mb} MB)`;
+  } else if (st.status === "error") {
+    clearInterval(pollTimer);
+    document.getElementById("renderBtn").disabled = false;
+    document.getElementById("errBox").textContent = st.message;
+  }
+}
+</script>
+</body>
+</html>
