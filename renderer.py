@@ -188,6 +188,25 @@ def reverse_geocode_cached(lat, lng, cache_file: pathlib.Path):
 		except Exception:
 			pass
 
+	# 3) Photon (Komoot) fallback
+	if not name:
+		try:
+			ph_url = "https://photon.komoot.io/reverse?" + urllib.parse.urlencode({
+				"lat": f"{lat:.5f}",
+				"lon": f"{lng:.5f}",
+			})
+			req = urllib.request.Request(ph_url, headers=headers)
+			with urllib.request.urlopen(req, timeout=8) as resp:
+				d = json.loads(resp.read())
+			feats = d.get("features", [])
+			if feats:
+				props = feats[0].get("properties", {})
+				raw = props.get("city") or props.get("town") or props.get("village") or props.get("county") or props.get("state") or props.get("name") or ""
+				if raw:
+					name = raw.replace(" Taluka", "").replace("Taluka", "").replace(" District", "").strip()
+		except Exception:
+			pass
+
 	if not name:
 		return fallback
 
