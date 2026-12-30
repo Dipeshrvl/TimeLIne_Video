@@ -1208,9 +1208,11 @@ def main():
 		]
 		if has_music:
 			cmd += ["-i", args.music]
+		preset = "ultrafast" if args.workers <= 1 else "veryfast"
+		crf = "21" if args.workers <= 1 else "19"
 		cmd += [
-			"-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "19",
-			"-preset", "veryfast", "-threads", str(args.workers),
+			"-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", crf,
+			"-preset", preset, "-threads", str(args.workers),
 		]
 		if has_music:
 			cmd += ["-c:a", "aac", "-b:a", "192k", "-shortest"]

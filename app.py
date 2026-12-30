@@ -332,7 +332,7 @@ def _run_render_worker(
 			"--out", str(out_mp4),
 		]
 		if os.environ.get("RENDER_WORKERS"):
-			cmd += ["--workers", os.environ["RENDER_WORKERS"]]
+			cmd += ["--workers", os.environ["RENDER_WORKERS"], "--fps", "24"]
 		proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1)
 		for line in proc.stdout:
 			line = line.strip()
