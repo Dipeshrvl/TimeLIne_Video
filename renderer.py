@@ -136,40 +136,64 @@ def reverse_geocode_cached(lat, lng, cache_file: pathlib.Path):
 			cache = {}
 
 	key = f"{lat:.2f},{lng:.2f}"
-	if key in cache:
+	fallback = f"{lat:.2f}, {lng:.2f}"
+	if key in cache and cache[key] and cache[key] != fallback:
 		return cache[key]
 
-	url = "https://nominatim.openstreetmap.org/reverse?" + urllib.parse.urlencode({
-		"lat": f"{lat:.5f}",
-		"lon": f"{lng:.5f}",
-		"format": "json",
-		"zoom": "12",
-		"accept-language": "en",
-	})
-	name = f"{lat:.2f}, {lng:.2f}"
+	name = None
+	headers = {"User-Agent": "TimelineReelStudio/1.2 (https://github.com/Dipeshrvl/TimeLIne_Video)"}
+
+	# 1) BigDataCloud (cloud-IP friendly, no strict datacenter blocks)
 	try:
-		req = urllib.request.Request(url, headers={"User-Agent": "TimelineReelStudio/1.1"})
-		with urllib.request.urlopen(req, timeout=10) as resp:
+		bdc_url = "https://api.bigdatacloud.net/data/reverse-geocode-client?" + urllib.parse.urlencode({
+			"latitude": f"{lat:.5f}",
+			"longitude": f"{lng:.5f}",
+			"localityLanguage": "en",
+		})
+		req = urllib.request.Request(bdc_url, headers=headers)
+		with urllib.request.urlopen(req, timeout=8) as resp:
 			d = json.loads(resp.read())
-		addr = d.get("address", {})
-		raw_name = (
-			addr.get("city")
-			or addr.get("town")
-			or addr.get("municipality")
-			or addr.get("county")
-			or addr.get("village")
-			or addr.get("state_district")
-			or addr.get("state")
-			or d.get("display_name", "").split(",")[0]
-		)
-		name = raw_name.replace(" Taluka", "").replace("Taluka", "").replace(" District", "").strip()
+		raw = d.get("city") or d.get("locality") or d.get("principalSubdivision") or ""
+		if raw:
+			name = raw.replace(" Taluka", "").replace("Taluka", "").replace(" District", "").strip()
 	except Exception:
 		pass
+
+	# 2) Nominatim fallback
+	if not name:
+		try:
+			nom_url = "https://nominatim.openstreetmap.org/reverse?" + urllib.parse.urlencode({
+				"lat": f"{lat:.5f}",
+				"lon": f"{lng:.5f}",
+				"format": "json",
+				"zoom": "12",
+				"accept-language": "en",
+			})
+			req = urllib.request.Request(nom_url, headers=headers)
+			with urllib.request.urlopen(req, timeout=8) as resp:
+				d = json.loads(resp.read())
+			addr = d.get("address", {})
+			raw = (
+				addr.get("city")
+				or addr.get("town")
+				or addr.get("municipality")
+				or addr.get("county")
+				or addr.get("village")
+				or addr.get("state_district")
+				or addr.get("state")
+				or d.get("display_name", "").split(",")[0]
+			)
+			if raw:
+				name = raw.replace(" Taluka", "").replace("Taluka", "").replace(" District", "").strip()
+		except Exception:
+			pass
+
+	if not name:
+		return fallback
 
 	cache[key] = name
 	cache_file.parent.mkdir(parents=True, exist_ok=True)
 	cache_file.write_text(json.dumps(cache, indent=2))
-	time.sleep(0.28)
 	return name
 
 
