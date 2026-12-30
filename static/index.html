@@ -1071,23 +1071,36 @@ async function startRender() {
 
 async function pollStatus() {
   if (!currentJobId) return;
-  const res = await fetch(`/api/status/${currentJobId}`);
-  const st = await res.json();
-  document.getElementById("stageLabel").textContent = `${st.stage}: ${st.message}`;
-  document.getElementById("pctLabel").textContent = `${st.progress_pct}%`;
-  document.getElementById("progBar").style.width = `${st.progress_pct}%`;
-  if (st.status === "done") {
+  try {
+    const res = await fetch(`/api/status/${currentJobId}`);
+    const st = await res.json();
+    if (!res.ok) {
+      clearInterval(pollTimer);
+      document.getElementById("renderBtn").disabled = false;
+      document.getElementById("stageLabel").textContent = "Session lost (server restarted or out of memory). Please refresh & retry.";
+      document.getElementById("errBox").textContent = st.detail || "Render job not found.";
+      return;
+    }
+    document.getElementById("stageLabel").textContent = `${st.stage}: ${st.message}`;
+    document.getElementById("pctLabel").textContent = `${st.progress_pct}%`;
+    document.getElementById("progBar").style.width = `${st.progress_pct}%`;
+    if (st.status === "done") {
+      clearInterval(pollTimer);
+      document.getElementById("renderBtn").disabled = false;
+      document.getElementById("videoStage").style.display = "flex";
+      document.getElementById("videoPlayer").src = st.video_url;
+      const dl = document.getElementById("dlLink");
+      dl.href = st.download_url;
+      dl.textContent = `Download Final Reel MP4 (${st.size_mb} MB)`;
+    } else if (st.status === "error") {
+      clearInterval(pollTimer);
+      document.getElementById("renderBtn").disabled = false;
+      document.getElementById("errBox").textContent = st.message;
+    }
+  } catch (err) {
     clearInterval(pollTimer);
     document.getElementById("renderBtn").disabled = false;
-    document.getElementById("videoStage").style.display = "flex";
-    document.getElementById("videoPlayer").src = st.video_url;
-    const dl = document.getElementById("dlLink");
-    dl.href = st.download_url;
-    dl.textContent = `Download Final Reel MP4 (${st.size_mb} MB)`;
-  } else if (st.status === "error") {
-    clearInterval(pollTimer);
-    document.getElementById("renderBtn").disabled = false;
-    document.getElementById("errBox").textContent = st.message;
+    document.getElementById("errBox").textContent = err.message;
   }
 }
 </script>
